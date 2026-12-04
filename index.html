@@ -26,7 +26,10 @@ h1{font:400 clamp(40px,8vw,56px)/1.05 Bellefair,serif;margin:0;letter-spacing:-.
 .sub{margin:6px 0 0;color:var(--soft);font-size:16px}
 .steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none;font-size:15px;color:var(--soft)}
 .steps li+li::before{content:"‹";margin-inline-end:8px}
-.steps li.on{color:var(--acc);font-weight:700}
+.steps button{border:0;background:none;padding:6px 4px;min-height:40px;font-size:15px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+.steps button:hover{background:none;color:var(--acc)}
+.steps button.on{color:var(--acc);font-weight:700;text-decoration:none}
+.steps button:disabled{text-decoration:none;opacity:.5}
 .paper{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,4vw,36px);box-shadow:0 2px 0 var(--line)}
 .field{margin-bottom:18px}
 label{display:block;font-weight:500;margin-bottom:6px}
@@ -104,7 +107,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
 </header>
 
-<ol class="steps" aria-label="שלבים"><li id="st1" class="on">כתיבה</li><li id="st2">עריכה</li><li id="st3">פנטום</li></ol>
+<ol class="steps" aria-label="שלבים"><li><button type="button" id="st1" class="on">כתיבה</button></li><li><button type="button" id="st2" disabled>עריכה</button></li><li><button type="button" id="st3" disabled>פנטום</button></li></ol>
 
 <main class="paper">
 <div class="field top"><label for="title">שם השיר</label><input id="title"></div>
@@ -114,7 +117,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <div class="field">
       <label for="text">הסיפור, בשמונה משפטים <span class="req">*</span></label>
       <textarea id="text" placeholder="כל משפט בשורה חדשה, או משפטים שמסתיימים בנקודה."></textarea>
-      <div class="hint"><span id="count" class="count">0 משפטים מתוך 8</span><button type="button" class="linkbtn" id="sample">לנסות עם דוגמה</button></div>
+      <div class="hint"><span id="count" class="count">0 משפטים מתוך 8</span><span class="row" style="gap:16px"><button type="button" class="linkbtn" id="sample">לנסות עם דוגמה</button><button type="button" class="linkbtn" id="wipe">ניקוי הטקסט</button></span></div>
     </div>
     <div id="err1" class="msg" hidden role="alert"></div>
     <div class="row"><button class="main" type="submit" id="next" disabled>המשך</button><span class="opt" id="need">צריך בדיוק 8 משפטים כדי להמשיך</span></div>
@@ -225,13 +228,13 @@ function split(text){
 /* ---- מצב ושמירת טיוטה בדפדפן ---- */
 let lines = [];
 const store = { get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } },
-  set(){ try { localStorage.setItem(KEY, JSON.stringify({ name:$('name').value, title:$('title').value, text:$('text').value, lines, step:cur, order:cur3 })); } catch(e){} },
+  set(){ try { localStorage.setItem(KEY, JSON.stringify({ name:$('name').value, title:$('title').value, text:$('text').value, lines, step:cur, order:cur3, ready })); } catch(e){} },
   clear(){ try { localStorage.removeItem(KEY); } catch(e){} } };
-let cur = 1;
+let cur = 1, ready = 1;
 
 function show(n){
   cur = n;
-  [1,2,3].forEach(k => { $('s'+k).hidden = k !== n; $('st'+k).classList.toggle('on', k === n); });
+  [1,2,3].forEach(k => { $('s'+k).hidden = k !== n; $('st'+k).classList.toggle('on', k === n); $('st'+k).disabled = k > ready; });
   store.set();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -304,10 +307,11 @@ async function copy(text){
 }
 
 /* ---- אירועים ---- */
-$('text').addEventListener('input', () => { updateCount(); $('err1').hidden = true; store.set(); });
+function textChanged(){ updateCount(); $('err1').hidden = true; if (ready > 1) { ready = 1; show(1); } else store.set(); }
+$('text').addEventListener('input', textChanged);
 $('name').addEventListener('input', store.set);
 $('title').addEventListener('input', () => { store.set(); if (cur === 3) renderPoem(); });
-$('sample').addEventListener('click', () => { $('text').value = SAMPLE; updateCount(); store.set(); $('text').focus(); });
+$('sample').addEventListener('click', () => { $('text').value = SAMPLE; textChanged(); $('text').focus(); });
 
 $('f1').addEventListener('submit', async e => {
   e.preventDefault();
@@ -322,11 +326,18 @@ $('f1').addEventListener('submit', async e => {
     const go = await ask('מומלץ סיפור עם כאב, האם להמשיך?', 'להמשיך', 'לחזור לעריכה');
     if (!go) { $('text').focus(); return; }
   }
-  lines = found; renderEdit(); show(2);
+  lines = found; ready = Math.max(ready, 2); renderEdit(); show(2);
 });
 
-$('back1').addEventListener('click', () => {
-  $('text').value = lines.map(s => s.trim()).join('\n'); updateCount(); show(1);
+function toWrite(){ $('text').value = lines.map(s => s.trim()).join('\n'); updateCount(); show(1); }
+$('back1').addEventListener('click', toWrite);
+$('st1').addEventListener('click', () => { if (cur !== 1) toWrite(); });
+$('st2').addEventListener('click', () => { if (cur !== 2) { renderEdit(); show(2); } });
+$('st3').addEventListener('click', () => { if (cur !== 3) { renderPoem(); show(3); } });
+$('wipe').addEventListener('click', async () => {
+  if (!$('text').value.trim()) return;
+  if (!await ask('לנקות את הטקסט?', 'כן, לנקות', 'ביטול')) return;
+  $('text').value = ''; textChanged(); $('text').focus();
 });
 
 function shuffle(){
@@ -343,7 +354,7 @@ function make(btn, order){
   const box = $('err2'); box.hidden = true;
   const empty = lines.findIndex(s => !s.trim());
   if (empty > -1) { fail(box, `משפט ${empty+1} ריק.`); $('l'+(empty+1)).focus(); return; }
-  cur3 = order; renderPoem();
+  cur3 = order; ready = 3; renderPoem();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   btn.classList.add('spin'); btn.disabled = true;
   setTimeout(() => { btn.classList.remove('spin'); btn.disabled = false; show(3); }, still ? 0 : 850);
@@ -385,7 +396,7 @@ $('share').addEventListener('click', async () => {
 
 $('clear').addEventListener('click', async () => {
   if (!await ask('לנקות הכל ולהתחיל מחדש? השיר הנוכחי יימחק.', 'כן, לנקות', 'ביטול')) return;
-  $('name').value = $('title').value = $('text').value = ''; lines = [];
+  $('name').value = $('title').value = $('text').value = ''; lines = []; ready = 1;
   store.clear(); updateCount(); show(1); $('name').focus();
 });
 
@@ -397,8 +408,10 @@ $('name').value = d.name || ''; $('title').value = d.title || ''; $('text').valu
 lines = Array.isArray(d.lines) && d.lines.length === 8 ? d.lines : [];
 updateCount();
 if (Array.isArray(d.order) && d.order.length === 4) cur3 = d.order;
+if (lines.length === 8) ready = Math.min(3, d.ready || d.step || 1);
 if (d.step === 3 && lines.length === 8) { renderEdit(); renderPoem(); show(3); }
 else if (d.step === 2 && lines.length === 8) { renderEdit(); show(2); }
+else show(1);
 }
 </script>
 </body>
