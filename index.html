@@ -71,6 +71,7 @@ button svg{width:22px;height:22px;flex:none}
 .dlg{background:var(--paper);border-radius:14px;padding:24px;max-width:420px;width:100%;border:1px solid var(--line)}
 .dlg p{margin:0 0 18px;font-size:19px}
 [hidden]{display:none!important}
+button:disabled{opacity:.45;cursor:not-allowed}
 .top{padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:20px}
 .credit{text-align:center;margin-top:28px;font-size:14px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){.gear,.stanza p,.toast{transition:none}.spin .gear{animation:none}}
@@ -116,7 +117,7 @@ button svg{width:22px;height:22px;flex:none}
       <div class="hint"><span id="count" class="count">0 משפטים מתוך 8</span><button type="button" class="linkbtn" id="sample">לנסות עם דוגמה</button></div>
     </div>
     <div id="err1" class="msg" hidden role="alert"></div>
-    <div class="row"><button class="main" type="submit">המשך</button></div>
+    <div class="row"><button class="main" type="submit" id="next" disabled>המשך</button><span class="opt" id="need">צריך בדיוק 8 משפטים כדי להמשיך</span></div>
   </form>
 </section>
 
@@ -239,6 +240,7 @@ function updateCount(){
   const n = split($('text').value).length;
   $('count').textContent = (n === 1 ? 'משפט אחד' : n + ' משפטים') + ' מתוך 8';
   $('count').classList.toggle('ok', n === 8);
+  $('next').disabled = n !== 8; $('need').hidden = n === 8;
 }
 
 function fail(box, msg, list){
@@ -313,7 +315,7 @@ $('f1').addEventListener('submit', async e => {
   if (!$('name').value.trim()) { fail(box, 'צריך למלא שם.'); $('name').focus(); return; }
   const found = split($('text').value);
   if (found.length !== 8) {
-    fail(box, found.length === 0 ? 'צריך לכתוב שמונה משפטים.' : `נמצאו ${found.length} משפטים, וצריך בדיוק 8. כך המכונה חילקה את הטקסט:`, found.length ? found : null);
+    fail(box, `נמצאו ${found.length} משפטים, וצריך בדיוק 8.`);
     return;
   }
   if (!hasPain(found.join('\n'))) {
