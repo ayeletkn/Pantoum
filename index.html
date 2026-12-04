@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מכונת פנטום</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bellefair&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, tender: a writing-workshop tool for poems about pain
+   IDEA a pink writing desk: a sheet of paper, a quill and an inkwell
+   PICTURE feather-in-inkwell drawing beside the title; the poem itself is the main picture
+   COLOUR rose ground, white paper, deep plum ink, rose accent
+   TYPE Bellefair for titles and the poem, Frank Ruhl Libre for text
+   LAYOUT one calm column of paper on a pink desk; on a phone the same column, full width */
+:root{color-scheme:light dark;--bg:light-dark(#f9d9e5,#2a0f1c);--paper:light-dark(#fffafc,#3a1828);--ink:light-dark(#3a1424,#fbe3ec);--soft:light-dark(#8a4a64,#d9a5ba);--line:light-dark(#efc2d3,#5a2a40);--acc:light-dark(#c8336e,#ff7aa8);--acc-ink:light-dark(#fff,#2a0f1c);--tint:light-dark(#fde9f0,#4a2034);--err:light-dark(#a3123f,#ff9bb8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Frank Ruhl Libre",David,"Times New Roman",serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(20px,4vw,48px) max(16px,4vw) 64px}
+header{display:flex;align-items:center;gap:20px;margin-bottom:20px}
+header svg{width:clamp(84px,18vw,120px);height:auto;flex:none}
+h1{font:400 clamp(40px,8vw,56px)/1.05 Bellefair,serif;margin:0;letter-spacing:-.01em}
+.sub{margin:6px 0 0;color:var(--soft);font-size:16px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none;font-size:15px;color:var(--soft)}
+.steps li+li::before{content:"‹";margin-inline-end:8px}
+.steps li.on{color:var(--acc);font-weight:700}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,4vw,36px);box-shadow:0 2px 0 var(--line)}
+.field{margin-bottom:18px}
+label{display:block;font-weight:500;margin-bottom:6px}
+.req{color:var(--acc)}
+.opt{color:var(--soft);font-weight:400;font-size:14px}
+input,textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:1px;border-color:var(--acc)}
+textarea#text{min-height:290px;line-height:1.8;resize:vertical}
+.hint{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--soft);margin-top:6px}
+.count.ok{color:var(--acc);font-weight:700}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer;min-height:auto}
+.msg{border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--tint);border:1.5px solid var(--err);color:var(--err)}
+.msg ol{margin:8px 0 0;padding-inline-start:22px;color:var(--ink);font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-size:17px;min-height:46px;padding:8px 18px;border-radius:999px;border:1.5px solid var(--acc);background:var(--paper);color:var(--acc);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:hover{background:var(--tint)}
+button.main{background:var(--acc);color:var(--acc-ink)}
+button.main:hover{background:color-mix(in srgb,var(--acc) 85%,#000)}
+button svg{width:22px;height:22px;flex:none}
+.big{font-size:20px;padding:10px 26px;min-height:54px}
+.gear{transition:transform .6s ease}
+.big:hover .gear{transform:rotate(60deg)}
+.spin .gear{animation:spin .9s ease-in-out}
+@keyframes spin{to{transform:rotate(360deg)}}
+.edit{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
+.edit li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:start}
+.num{width:38px;height:38px;border-radius:50%;background:var(--tint);color:var(--acc);display:grid;place-items:center;font-weight:700;margin-top:4px}
+.edit textarea{min-height:48px;resize:none;overflow:hidden;line-height:1.5}
+#poem h2{font:400 clamp(28px,6vw,40px)/1.15 Bellefair,serif;margin:0 0 26px;text-wrap:balance}
+#poem h2 .by{color:var(--soft)}
+.stanza{margin:0 0 24px}
+.stanza p{margin:0;font:400 clamp(19px,3.6vw,22px)/1.7 Bellefair,"Frank Ruhl Libre",serif;padding:0 8px;border-radius:6px;cursor:default;transition:background .2s}
+.stanza p.twin{background:var(--tint);color:var(--acc)}
+.tip{font-size:14px;color:var(--soft);margin:-8px 0 22px}
+.actions{border-top:1px solid var(--line);padding-top:18px;display:grid;gap:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:16px;opacity:0;pointer-events:none;transition:opacity .3s}
+.toast.show{opacity:1}
+.veil{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 40%,transparent);display:grid;place-items:center;padding:16px;z-index:5}
+.veil[hidden]{display:none}
+.dlg{background:var(--paper);border-radius:14px;padding:24px;max-width:420px;width:100%;border:1px solid var(--line)}
+.dlg p{margin:0 0 18px;font-size:19px}
+[hidden]{display:none!important}
+.credit{text-align:center;margin-top:28px;font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.gear,.stanza p,.toast{transition:none}.spin .gear{animation:none}}
+@media(max-width:600px){header{gap:12px}.row button{flex:1 1 auto;justify-content:center}}
+@media print{body{background:#fff;color:#000}header,.steps,.credit,.actions,.tip,.toast,.veil,#s1,#s2{display:none!important}.paper{border:0;box-shadow:none;padding:0;background:#fff}.stanza p.twin{background:none;color:#000}#poem h2 .by{color:#444}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <svg viewBox="0 0 160 160" aria-hidden="true">
+    <defs>
+      <linearGradient id="vane" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd3e2"/><stop offset="1" stop-color="#e9709d"/></linearGradient>
+      <linearGradient id="jar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a1f3a"/><stop offset="1" stop-color="#2e0c1c"/></linearGradient>
+    </defs>
+    <ellipse cx="78" cy="153" rx="50" ry="5" fill="#000" opacity=".12"/>
+    <path d="M150 6C118 16 98 46 94 82C118 76 148 48 150 6Z" fill="url(#vane)"/>
+    <path d="M150 6C138 30 120 54 98 76" stroke="#fff" stroke-width="1.2" opacity=".7" fill="none"/>
+    <g stroke="#fff" stroke-width="1.4" opacity=".8"><path d="M128 18l-6 10M118 32l-8 8M108 46l-6 10"/></g>
+    <path d="M150 8L84 100" stroke="#3a1424" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M36 150Q36 110 58 104H98Q120 110 120 150Z" fill="url(#jar)"/>
+    <path d="M46 142Q46 118 60 112" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".25" fill="none"/>
+    <rect x="63" y="90" width="30" height="16" rx="3" fill="#4a1830"/>
+    <ellipse cx="78" cy="90" rx="17" ry="4.5" fill="#c8336e"/>
+    <ellipse cx="78" cy="90" rx="11" ry="2.6" fill="#1a0610"/>
+  </svg>
+  <div>
+    <h1>מכונת פנטום</h1>
+    <p class="sub">שמונה משפטים של סיפור, ארבעה בתים של שיר.</p>
+  </div>
+</header>
+
+<ol class="steps" aria-label="שלבים"><li id="st1" class="on">כתיבה</li><li id="st2">עריכה</li><li id="st3">פנטום</li></ol>
+
+<main class="paper">
+<section id="s1">
+  <form id="f1" novalidate>
+    <div class="field"><label for="name">שם <span class="req">*</span></label><input id="name" autocomplete="name"></div>
+    <div class="field"><label for="title">שם השיר <span class="opt">(לא חובה)</span></label><input id="title"></div>
+    <div class="field">
+      <label for="text">הסיפור, בשמונה משפטים <span class="req">*</span></label>
+      <textarea id="text" placeholder="כל משפט בשורה חדשה, או משפטים שמסתיימים בנקודה."></textarea>
+      <div class="hint"><span id="count" class="count">0 משפטים מתוך 8</span><button type="button" class="linkbtn" id="sample">לנסות עם דוגמה</button></div>
+    </div>
+    <div id="err1" class="msg" hidden role="alert"></div>
+    <div class="row"><button class="main" type="submit">המשך</button></div>
+  </form>
+</section>
+
+<section id="s2" hidden>
+  <p style="margin-top:0">אפשר לתקן כל משפט לפני שהופכים אותו לשיר.</p>
+  <ol class="edit" id="edit"></ol>
+  <div id="err2" class="msg" hidden role="alert"></div>
+  <div class="row">
+    <button class="main big" id="go" type="button"><svg class="gear" viewBox="-10 -10 20 20" aria-hidden="true"><g fill="currentColor" id="tooth"><rect x="-1.7" y="-9.6" width="3.4" height="4" rx=".7"/></g><use href="#tooth" transform="rotate(45)"/><use href="#tooth" transform="rotate(90)"/><use href="#tooth" transform="rotate(135)"/><use href="#tooth" transform="rotate(180)"/><use href="#tooth" transform="rotate(225)"/><use href="#tooth" transform="rotate(270)"/><use href="#tooth" transform="rotate(315)"/><circle r="5.6" fill="none" stroke="currentColor" stroke-width="2.8"/></svg>Pantoum</button>
+    <button type="button" id="back1">חזרה לכתיבה</button>
+  </div>
+</section>
+
+<section id="s3" hidden>
+  <article id="poem"></article>
+  <p class="tip">נגיעה בשורה מסמנת גם את השורה התאומה שלה.</p>
+  <div class="actions">
+    <div class="row">
+      <button class="main" id="print" type="button">הדפסה / PDF</button>
+      <button class="main" id="save" type="button">שמירה כטקסט</button>
+      <button class="main" id="share" type="button">שליחה</button>
+    </div>
+    <div class="row">
+      <button type="button" id="back2">חזרה לעריכה</button>
+      <button type="button" id="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2.5L11.6 11.9"/><path d="M10.4 10.6l3 3"/><path d="M11 12.3C8.6 12.4 5.6 14 3.2 16.9c1.4.3 2.3 1 2.4 1.9-.9.4-1.7 1.2-2 2.4 2.6-.1 6.2-1.6 8.6-4.7.7-1 .6-2.4-.1-3.3-.3-.4-.7-.8-1.1-.9z"/><path d="M6.4 16.4L4 20M8.6 15.6l-2.2 4M10.4 15.4l-1.6 3"/></svg>נקה והתחל מחדש</button>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="credit" dir="ltr">Created by Ayelet Kedmi Naveh</footer>
+</div>
+
+<div class="veil" id="veil" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgText"><p id="dlgText"></p><div class="row"><button class="main" id="dlgYes" type="button"></button><button id="dlgNo" type="button"></button></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const ORDER = [[1,2,3,4],[2,5,4,6],[5,7,6,8],[7,3,8,1]];
+const KEY = 'pantoum-draft-v1';
+const SAMPLE = 'סבתא שלי הייתה מכינה מרק בכל יום שישי.\nהריח היה ממלא את כל המדרגות.\nבחורף ההוא היא כבר לא קמה מהמיטה.\nאני זוכרת את הידיים שלה, דקות ורועדות.\nישבתי לידה ושמעתי את הנשימות.\nאמא בכתה במטבח כשחשבה שאיש לא רואה.\nעכשיו המטבח שלי ריק בימי שישי.\nואני מבשלת מרק רק כדי שהריח יחזור.';
+
+/* ---- מילות כאב: צורות מלאות. התחיליות ו/ה/ב/ל/מ/ש/כ מזוהות לבד ---- */
+const PAIN = new Set(`כאב כאבים כואב כואבת כואבים כואבות כאבתי כאבה
+פצע פצעים פצוע פצועה פצועים דם מדמם מדממת מדממים מדממות
+שבר שברים שברון נשבר נשברה נשברתי נשברו שבור שבורה שבורים
+פגיעה נפגע נפגעה נפגעתי ניתוח מחלה חולה חולים חום צלקת צלקות נפל נפלה נפלתי
+מת מתה מתו מוות מותו מותה לוויה קבר קברים קברנו קברתי שבעה איבדתי איבדה איבד אובדן נפטר נפטרה
+בכי בוכה בוכים בוכות בכיתי בכתה בכה בכינו דמעות דמעה דומעת עצב עצוב עצובה עצבות יגון צער
+פחד פחדים פוחד פוחדת פחדתי פחדה מפחד מפחדת חרדה אימה בהלה רעד רעדה רעדתי רועד רועדת
+לבד בודד בודדה בדידות עזב עזבה עזבו עזבת נטש נטשה נטשו נטישה נעלם נעלמה
+געגוע געגועים מתגעגע מתגעגעת התגעגעתי חסר חסרה חסרים
+בושה מבויש מבוישת השפלה מושפל מושפלת אשמה אשם כעס כועס כועסת
+צעקה צעקות צעק צועק צועקת שנאה שונא שונאת בגידה בגד בגדה שקר שקרים שיקר שיקרה דחייה נדחה נדחתה
+קשה סבל סובל סובלת ייאוש יאוש מיואש מיואשת חושך ריק ריקה`.split(/\s+/));
+const PHRASES = [['בית','חולים'],['בית','החולים'],['לב','שבור'],['נשבר','לי'],['הלך','לעולמו'],['הלכה','לעולמה']];
+/* ---- "לא" / "אין" / "בלי" לפני מילה חיובית ---- */
+const NEG = new Set(['לא','אין','בלי']);
+const POS = new Set(`טוב טובה טובים טובות בסדר שמח שמחה שמחים מאושר מאושרת רגוע רגועה שלם שלמה
+אהוב אהובה אוהב אוהבת אוהבים אהבה ביחד יחד קרוב קרובה רצוי רצויה שייך שייכת
+בטוח בטוחה מוגן מוגנת חזק חזקה כוח חוזר חוזרת חזר חזרה נשאר נשארה פה כאן איתי
+יכול יכולה יכולתי מצליח מצליחה הצלחתי`.split(/\s+/));
+const FILL = new Set('היה הייתה היתה הייתי היו יהיה תהיה אהיה נהיה כל כך מספיק יותר ממש באמת כבר עוד בכלל'.split(' '));
+const PREF = 'והבלמשכ';
+const forms = w => { const v = [w]; let x = w; for (let k = 0; k < 4 && x.length > 2 && PREF.includes(x[0]); k++) { x = x.slice(1); v.push(x); } return v; };
+const has = (set, w) => forms(w).some(f => set.has(f));
+
+function hasPain(text){
+  const t = text.replace(/[֑-ׇ]/g,'').split(/[^א-ת]+/).filter(Boolean);
+  for (let i = 0; i < t.length; i++){
+    if (has(PAIN, t[i])) return true;
+    if (PHRASES.some(p => forms(t[i]).includes(p[0]) && p.slice(1).every((w,k) => t[i+1+k] === w))) return true;
+    if (has(NEG, t[i])) {
+      for (let j = i+1, skip = 0; j < t.length && skip <= 3; j++) {
+        if (has(POS, t[j])) return true;
+        if (FILL.has(t[j])) skip++; else break;
+      }
+    }
+  }
+  return false;
+}
+
+/* ---- פיצול למשפטים: ירידת שורה, או נקודה / שלוש נקודות. ? ו-! רק עם ירידת שורה ---- */
+function split(text){
+  const out = [], t = text.replace(/\r/g,'');
+  let cur = '';
+  const push = () => { const s = cur.trim(); if (/[\p{L}\p{N}]/u.test(s)) out.push(s); cur = ''; };
+  for (let i = 0; i < t.length; i++){
+    const ch = t[i];
+    if (ch === '\n') { push(); continue; }
+    if (ch === '.' || ch === '…') {
+      if (ch === '.' && /\d/.test(t[i-1]||'') && /\d/.test(t[i+1]||'')) { cur += ch; continue; }
+      let j = i; while (j < t.length && (t[j] === '.' || t[j] === '…')) j++;
+      while (j < t.length && /["'״׳”)]/.test(t[j])) j++;
+      cur += t.slice(i, j); i = j - 1; push(); continue;
+    }
+    cur += ch;
+  }
+  push();
+  return out;
+}
+
+/* ---- מצב ושמירת טיוטה בדפדפן ---- */
+let lines = [];
+const store = { get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } },
+  set(){ try { localStorage.setItem(KEY, JSON.stringify({ name:$('name').value, title:$('title').value, text:$('text').value, lines, step:cur })); } catch(e){} },
+  clear(){ try { localStorage.removeItem(KEY); } catch(e){} } };
+let cur = 1;
+
+function show(n){
+  cur = n;
+  [1,2,3].forEach(k => { $('s'+k).hidden = k !== n; $('st'+k).classList.toggle('on', k === n); });
+  store.set();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateCount(){
+  const n = split($('text').value).length;
+  $('count').textContent = (n === 1 ? 'משפט אחד' : n + ' משפטים') + ' מתוך 8';
+  $('count').classList.toggle('ok', n === 8);
+}
+
+function fail(box, msg, list){
+  box.textContent = msg;
+  if (list) { const ol = document.createElement('ol'); list.forEach(s => { const li = document.createElement('li'); li.textContent = s; ol.append(li); }); box.append(ol); }
+  box.hidden = false;
+}
+
+function ask(text, yes, no){
+  return new Promise(res => {
+    $('dlgText').textContent = text; $('dlgYes').textContent = yes; $('dlgNo').textContent = no;
+    $('veil').hidden = false; $('dlgYes').focus();
+    const done = v => { $('veil').hidden = true; $('dlgYes').onclick = $('dlgNo').onclick = null; res(v); };
+    $('dlgYes').onclick = () => done(true); $('dlgNo').onclick = () => done(false);
+  });
+}
+
+function grow(el){ el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+
+function renderEdit(){
+  $('edit').innerHTML = lines.map((_,i) => `<li><span class="num" aria-hidden="true">${i+1}</span><textarea id="l${i+1}" rows="1" aria-label="משפט ${i+1}"></textarea></li>`).join('');
+  lines.forEach((s,i) => { const el = $('l'+(i+1)); el.value = s; el.addEventListener('input', () => { lines[i] = el.value; grow(el); store.set(); }); });
+  requestAnimationFrame(() => lines.forEach((_,i) => grow($('l'+(i+1)))));
+}
+
+function heading(){
+  const name = $('name').value.trim(), title = $('title').value.trim();
+  return title ? { title, by: name } : { title: 'השיר של ' + name, by: '' };
+}
+
+function renderPoem(){
+  const h = heading(), poem = $('poem');
+  poem.innerHTML = '';
+  const h2 = document.createElement('h2');
+  h2.textContent = h.title;
+  if (h.by) { const s = document.createElement('span'); s.className = 'by'; s.textContent = ' | ' + h.by; h2.append(s); }
+  poem.append(h2);
+  ORDER.forEach(st => {
+    const d = document.createElement('div'); d.className = 'stanza';
+    st.forEach(n => { const p = document.createElement('p'); p.dataset.n = n; p.textContent = lines[n-1].trim(); p.tabIndex = 0; d.append(p); });
+    poem.append(d);
+  });
+}
+
+function poemText(){
+  const h = heading();
+  return (h.by ? h.title + ' | ' + h.by : h.title) + '\n\n' + ORDER.map(st => st.map(n => lines[n-1].trim()).join('\n')).join('\n\n') + '\n';
+}
+
+let tt;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
+
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch(e2){}
+    ta.remove(); return ok;
+  }
+}
+
+/* ---- אירועים ---- */
+$('text').addEventListener('input', () => { updateCount(); $('err1').hidden = true; store.set(); });
+['name','title'].forEach(id => $(id).addEventListener('input', store.set));
+$('sample').addEventListener('click', () => { $('text').value = SAMPLE; updateCount(); store.set(); $('text').focus(); });
+
+$('f1').addEventListener('submit', async e => {
+  e.preventDefault();
+  const box = $('err1'); box.hidden = true;
+  if (!$('name').value.trim()) { fail(box, 'צריך למלא שם.'); $('name').focus(); return; }
+  const found = split($('text').value);
+  if (found.length !== 8) {
+    fail(box, found.length === 0 ? 'צריך לכתוב שמונה משפטים.' : `נמצאו ${found.length} משפטים, וצריך בדיוק 8. כך המכונה חילקה את הטקסט:`, found.length ? found : null);
+    return;
+  }
+  if (!hasPain(found.join('\n'))) {
+    const go = await ask('מומלץ סיפור עם כאב, האם להמשיך?', 'להמשיך', 'לחזור לעריכה');
+    if (!go) { $('text').focus(); return; }
+  }
+  lines = found; renderEdit(); show(2);
+});
+
+$('back1').addEventListener('click', () => {
+  $('text').value = lines.map(s => s.trim()).join('\n'); updateCount(); show(1);
+});
+
+$('go').addEventListener('click', () => {
+  const box = $('err2'); box.hidden = true;
+  const empty = lines.findIndex(s => !s.trim());
+  if (empty > -1) { fail(box, `משפט ${empty+1} ריק.`); $('l'+(empty+1)).focus(); return; }
+  renderPoem();
+  const btn = $('go'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  btn.classList.add('spin'); btn.disabled = true;
+  setTimeout(() => { btn.classList.remove('spin'); btn.disabled = false; show(3); }, still ? 0 : 850);
+});
+
+$('back2').addEventListener('click', () => { renderEdit(); show(2); });
+
+$('poem').addEventListener('click', e => {
+  const p = e.target.closest('p[data-n]'); if (!p) return;
+  const on = !p.classList.contains('twin');
+  $('poem').querySelectorAll('p').forEach(q => q.classList.toggle('twin', on && q.dataset.n === p.dataset.n));
+});
+$('poem').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+
+$('print').addEventListener('click', () => { try { window.print(); } catch(e){ toast('ההדפסה לא זמינה כאן'); } });
+
+$('save').addEventListener('click', () => {
+  const h = heading();
+  const name = (h.title || 'פנטום').replace(/[\\/:*?"<>|]/g,'').slice(0,60) + '.txt';
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + poemText()], { type:'text/plain;charset=utf-8' }));
+    a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('השיר נשמר כקובץ');
+  } catch(e){ toast('השמירה לא זמינה כאן'); }
+});
+
+$('share').addEventListener('click', async () => {
+  const text = poemText();
+  if (navigator.share) {
+    try { await navigator.share({ title: heading().title, text }); return; }
+    catch(e){ if (e && e.name === 'AbortError') return; }
+  }
+  toast(await copy(text) ? 'השיר הועתק, אפשר להדביק בהודעה' : 'לא הצלחתי להעתיק');
+});
+
+$('clear').addEventListener('click', async () => {
+  if (!await ask('לנקות הכל ולהתחיל מחדש? השיר הנוכחי יימחק.', 'כן, לנקות', 'ביטול')) return;
+  $('name').value = $('title').value = $('text').value = ''; lines = [];
+  store.clear(); updateCount(); show(1); $('name').focus();
+});
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('veil').hidden) $('dlgNo').click(); });
+
+/* ---- טעינה ---- */
+const d = store.get();
+$('name').value = d.name || ''; $('title').value = d.title || ''; $('text').value = d.text || '';
+lines = Array.isArray(d.lines) && d.lines.length === 8 ? d.lines : [];
+updateCount();
+if (d.step === 3 && lines.length === 8) { renderEdit(); renderPoem(); show(3); }
+else if (d.step === 2 && lines.length === 8) { renderEdit(); show(2); }
+}
+</script>
+</body>
+</html>
