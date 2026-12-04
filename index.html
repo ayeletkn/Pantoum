@@ -50,6 +50,8 @@ button svg{width:22px;height:22px;flex:none}
 .gear{transition:transform .6s ease}
 .big:hover .gear{transform:rotate(60deg)}
 .spin .gear{animation:spin .9s ease-in-out}
+#rnd .gear{transition:transform .3s}#rnd:hover .gear{transform:translateY(-2px) rotate(-8deg)}#rnd.spin .gear{animation:jig .85s ease-in-out}
+@keyframes jig{25%{transform:translateY(-3px) rotate(-12deg)}50%{transform:translateY(2px) rotate(10deg)}75%{transform:translateY(-2px) rotate(-6deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .edit{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px}
 .edit li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:start}
@@ -123,6 +125,7 @@ button svg{width:22px;height:22px;flex:none}
   <div id="err2" class="msg" hidden role="alert"></div>
   <div class="row">
     <button class="main big" id="go" type="button"><svg class="gear" viewBox="-10 -10 20 20" aria-hidden="true"><g fill="currentColor" id="tooth"><rect x="-1.7" y="-9.6" width="3.4" height="4" rx=".7"/></g><use href="#tooth" transform="rotate(45)"/><use href="#tooth" transform="rotate(90)"/><use href="#tooth" transform="rotate(135)"/><use href="#tooth" transform="rotate(180)"/><use href="#tooth" transform="rotate(225)"/><use href="#tooth" transform="rotate(270)"/><use href="#tooth" transform="rotate(315)"/><circle r="5.6" fill="none" stroke="currentColor" stroke-width="2.8"/></svg>Pantoum</button>
+    <button class="main big" id="rnd" type="button"><svg class="gear" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" font-family="Georgia,serif" font-weight="700"><text x="0" y="20" font-size="13">?</text><text x="8" y="13" font-size="13">?</text><text x="16" y="17" font-size="13">?</text></svg>Random</button>
     <button type="button" id="back1">חזרה לכתיבה</button>
   </div>
 </section>
@@ -153,6 +156,7 @@ button svg{width:22px;height:22px;flex:none}
 {
 const $ = id => document.getElementById(id);
 const ORDER = [[1,2,3,4],[2,5,4,6],[5,7,6,8],[7,3,8,1]];
+let cur3 = ORDER;
 const KEY = 'pantoum-draft-v1';
 const SAMPLE = 'סבתא שלי הייתה מכינה מרק בכל יום שישי.\nהריח היה ממלא את כל המדרגות.\nבחורף ההוא היא כבר לא קמה מהמיטה.\nאני זוכרת את הידיים שלה, דקות ורועדות.\nישבתי לידה ושמעתי את הנשימות.\nאמא בכתה במטבח כשחשבה שאיש לא רואה.\nעכשיו המטבח שלי ריק בימי שישי.\nואני מבשלת מרק רק כדי שהריח יחזור.';
 
@@ -219,7 +223,7 @@ function split(text){
 /* ---- מצב ושמירת טיוטה בדפדפן ---- */
 let lines = [];
 const store = { get(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } },
-  set(){ try { localStorage.setItem(KEY, JSON.stringify({ name:$('name').value, title:$('title').value, text:$('text').value, lines, step:cur })); } catch(e){} },
+  set(){ try { localStorage.setItem(KEY, JSON.stringify({ name:$('name').value, title:$('title').value, text:$('text').value, lines, step:cur, order:cur3 })); } catch(e){} },
   clear(){ try { localStorage.removeItem(KEY); } catch(e){} } };
 let cur = 1;
 
@@ -271,7 +275,7 @@ function renderPoem(){
   h2.textContent = h.title;
   if (h.by) { const s = document.createElement('span'); s.className = 'by'; s.textContent = ' | ' + h.by; h2.append(s); }
   poem.append(h2);
-  ORDER.forEach(st => {
+  cur3.forEach(st => {
     const d = document.createElement('div'); d.className = 'stanza';
     st.forEach(n => { const p = document.createElement('p'); p.dataset.n = n; p.textContent = lines[n-1].trim(); p.tabIndex = 0; d.append(p); });
     poem.append(d);
@@ -280,7 +284,7 @@ function renderPoem(){
 
 function poemText(){
   const h = heading();
-  return (h.by ? h.title + ' | ' + h.by : h.title) + '\n\n' + ORDER.map(st => st.map(n => lines[n-1].trim()).join('\n')).join('\n\n') + '\n';
+  return (h.by ? h.title + ' | ' + h.by : h.title) + '\n\n' + cur3.map(st => st.map(n => lines[n-1].trim()).join('\n')).join('\n\n') + '\n';
 }
 
 let tt;
@@ -321,15 +325,27 @@ $('back1').addEventListener('click', () => {
   $('text').value = lines.map(s => s.trim()).join('\n'); updateCount(); show(1);
 });
 
-$('go').addEventListener('click', () => {
+function shuffle(){
+  /* כל משפט מופיע פעמיים, בסדר אקראי, בלי חזרה בתוך אותו בית */
+  for (;;) {
+    const a = [1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    const st = [0,1,2,3].map(k => a.slice(k*4, k*4+4));
+    if (st.every(x => new Set(x).size === 4)) return st;
+  }
+}
+
+function make(btn, order){
   const box = $('err2'); box.hidden = true;
   const empty = lines.findIndex(s => !s.trim());
   if (empty > -1) { fail(box, `משפט ${empty+1} ריק.`); $('l'+(empty+1)).focus(); return; }
-  renderPoem();
-  const btn = $('go'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cur3 = order; renderPoem();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   btn.classList.add('spin'); btn.disabled = true;
   setTimeout(() => { btn.classList.remove('spin'); btn.disabled = false; show(3); }, still ? 0 : 850);
-});
+}
+$('go').addEventListener('click', () => make($('go'), ORDER));
+$('rnd').addEventListener('click', () => make($('rnd'), shuffle()));
 
 $('back2').addEventListener('click', () => { renderEdit(); show(2); });
 
@@ -376,6 +392,7 @@ const d = store.get();
 $('name').value = d.name || ''; $('title').value = d.title || ''; $('text').value = d.text || '';
 lines = Array.isArray(d.lines) && d.lines.length === 8 ? d.lines : [];
 updateCount();
+if (Array.isArray(d.order) && d.order.length === 4) cur3 = d.order;
 if (d.step === 3 && lines.length === 8) { renderEdit(); renderPoem(); show(3); }
 else if (d.step === 2 && lines.length === 8) { renderEdit(); show(2); }
 }
