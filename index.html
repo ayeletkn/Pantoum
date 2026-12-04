@@ -326,13 +326,13 @@ $('back1').addEventListener('click', () => {
 });
 
 function shuffle(){
-  /* כל משפט מופיע פעמיים, בסדר אקראי, בלי חזרה בתוך אותו בית */
-  for (;;) {
-    const a = [1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8];
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    const st = [0,1,2,3].map(k => a.slice(k*4, k*4+4));
-    if (st.every(x => new Set(x).size === 4)) return st;
-  }
+  /* כל משפט מופיע לפחות פעם אחת; מותרת חזרה גם באותו בית;
+     בבית האחרון מופיעים גם משפט 1 וגם משפט 8, בסדר כלשהו */
+  const r = () => 1 + Math.floor(Math.random() * 8);
+  const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const head = mix([2,3,4,5,6,7, r(),r(),r(),r(),r(),r()]);
+  const last = mix([1, 8, r(), r()]);
+  return [head.slice(0,4), head.slice(4,8), head.slice(8,12), last];
 }
 
 function make(btn, order){
