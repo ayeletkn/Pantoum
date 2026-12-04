@@ -71,10 +71,11 @@ button svg{width:22px;height:22px;flex:none}
 .dlg{background:var(--paper);border-radius:14px;padding:24px;max-width:420px;width:100%;border:1px solid var(--line)}
 .dlg p{margin:0 0 18px;font-size:19px}
 [hidden]{display:none!important}
+.top{padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:20px}
 .credit{text-align:center;margin-top:28px;font-size:14px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){.gear,.stanza p,.toast{transition:none}.spin .gear{animation:none}}
 @media(max-width:600px){header{gap:12px}.row button{flex:1 1 auto;justify-content:center}}
-@media print{body{background:#fff;color:#000}header,.steps,.credit,.actions,.tip,.toast,.veil,#s1,#s2{display:none!important}.paper{border:0;box-shadow:none;padding:0;background:#fff}.stanza p.twin{background:none;color:#000}#poem h2 .by{color:#444}}
+@media print{body{background:#fff;color:#000}header,.steps,.credit,.top,.actions,.tip,.toast,.veil,#s1,#s2{display:none!important}.paper{border:0;box-shadow:none;padding:0;background:#fff}.stanza p.twin{background:none;color:#000}#poem h2 .by{color:#444}}
 </style>
 </head>
 <body>
@@ -105,10 +106,10 @@ button svg{width:22px;height:22px;flex:none}
 <ol class="steps" aria-label="שלבים"><li id="st1" class="on">כתיבה</li><li id="st2">עריכה</li><li id="st3">פנטום</li></ol>
 
 <main class="paper">
+<div class="field top"><label for="title">שם השיר <span class="opt">(לא חובה, אפשר לשנות בכל שלב)</span></label><input id="title"></div>
 <section id="s1">
   <form id="f1" novalidate>
     <div class="field"><label for="name">שם <span class="req">*</span></label><input id="name" autocomplete="name"></div>
-    <div class="field"><label for="title">שם השיר <span class="opt">(לא חובה)</span></label><input id="title"></div>
     <div class="field">
       <label for="text">הסיפור, בשמונה משפטים <span class="req">*</span></label>
       <textarea id="text" placeholder="כל משפט בשורה חדשה, או משפטים שמסתיימים בנקודה."></textarea>
@@ -302,7 +303,8 @@ async function copy(text){
 
 /* ---- אירועים ---- */
 $('text').addEventListener('input', () => { updateCount(); $('err1').hidden = true; store.set(); });
-['name','title'].forEach(id => $(id).addEventListener('input', store.set));
+$('name').addEventListener('input', store.set);
+$('title').addEventListener('input', () => { store.set(); if (cur === 3) renderPoem(); });
 $('sample').addEventListener('click', () => { $('text').value = SAMPLE; updateCount(); store.set(); $('text').focus(); });
 
 $('f1').addEventListener('submit', async e => {
